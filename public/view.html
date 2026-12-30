@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MSRA Notes — Preview</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; background: #f1f5f9; }
+  iframe { display: block; width: 100%; height: 100%; border: 0; background: #ffffff; }
+  .bar {
+    position: fixed;
+    top: 12px;
+    right: 12px;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 12px;
+    opacity: 0.82;
+    transition: opacity 0.15s ease;
+  }
+  .bar:hover { opacity: 1; }
+  .pill, .back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border: 1px solid #e2e8f0;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.92);
+    color: #334155;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+    backdrop-filter: blur(4px);
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .back:hover { border-color: #2563eb; color: #1d4ed8; }
+  .seg {
+    display: inline-flex;
+    border: 1px solid #e2e8f0;
+    border-radius: 999px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.92);
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+    backdrop-filter: blur(4px);
+  }
+  .seg button {
+    border: 0;
+    padding: 5px 10px;
+    font: inherit;
+    font-weight: 600;
+    font-size: 12px;
+    background: transparent;
+    color: #64748b;
+    cursor: pointer;
+  }
+  .seg button + button { border-left: 1px solid #e2e8f0; }
+  .seg button:hover:not(.active) { color: #0f172a; }
+  .seg button.active { background: #2563eb; color: #ffffff; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: #94a3b8; flex: none; }
+  .pill[data-status="queued"] .dot { background: #d97706; }
+  .pill[data-status="updating"] .dot { background: #2563eb; animation: pulse 1s ease-in-out infinite; }
+  .pill[data-status="error"] .dot { background: #dc2626; }
+  @keyframes pulse { 50% { opacity: 0.35; } }
+</style>
+</head>
+<body>
+  <div class="bar">
+    <div id="theme-seg" class="seg" role="group" aria-label="Preview theme">
+      <button type="button" data-theme="light" title="Light theme">Light</button>
+      <button type="button" data-theme="dark" title="Dark theme">Dark</button>
+      <button type="button" data-theme="oled" title="OLED black theme">OLED</button>
+    </div>
+    <span id="status-pill" class="pill" data-status="idle">
+      <span class="dot" aria-hidden="true"></span>
+      <span id="status-text">Up to date</span>
+    </span>
+    <a class="back" href="/">← Edit</a>
+  </div>
+  <iframe id="preview" title="Rendered notes" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" src="/rendered.html"></iframe>
+
+<script>
+(() => {
+  'use strict';
+
+  const LABELS = { idle: 'Up to date', queued: 'Queued', updating: 'Updating…', error: 'Render failed' };
+  const THEME_KEY = 'msra-theme';
+  const THEMES = ['light', 'dark', 'oled'];
+  const preview = document.getElementById('preview');
+  const pill = document.getElementById('status-pill');
+  const statusText = document.getElementById('status-text');
+  const themeButtons = Array.from(document.querySelectorAll('#theme-seg button'));
+
+  let theme = 'light';
+  try {
+    const savedTheme = localStorage.getItem(THEME_KEY);
+    if (THEMES.includes(savedTheme)) theme = savedTheme;
+  } catch (_) { /* storage unavailable */ }
+
+  function previewUrl() {
+    return '/rendered.html?theme=' + encodeURIComponent(theme) + '&t=' + Date.now();
+  }
+
+  function reloadPreview() {
+    preview.src = previewUrl();
+  }
+
+  function applyThemeSelection(reload) {
+    for (const btn of themeButtons) {
+      const active = btn.dataset.theme === theme;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    }
+    if (reload) reloadPreview();
+  }
+
+  function setTheme(next, persist) {
+    if (!THEMES.includes(next)) return;
+    theme = next;
+    if (persist) {
+      try {
+        localStorage.setItem(THEME_KEY, theme);
+      } catch (_) { /* ignore */ }
+    }
+    applyThemeSelection(true);
+  }
+
+  for (const btn of themeButtons) {
+    btn.addEventListener('click', () => setTheme(btn.dataset.theme, true));
+  }
+  window.addEventListener('storage', (event) => {
+    if (event.key === THEME_KEY && THEMES.includes(event.newValue)) {
+      setTheme(event.newValue, false);
+    }
+  });
+  applyThemeSelection(true);
+
+  function setStatus(status, detail) {
+    const key = LABELS[status] ? status : 'idle';
+    pill.dataset.status = key;
+    statusText.textContent = LABELS[key];
+    pill.title = detail || '';
+  }
+
+  const source = new EventSource('/api/events');
+  source.onmessage = (event) => {
+    let data;
+    try {
+      data = JSON.parse(event.data);
+    } catch (_) {
+      return;
+    }
+    if (data.type === 'status') {
+      setStatus(data.status, data.detail);
+    } else if (data.type === 'reload') {
+      reloadPreview();
+    } else if (data.type === 'error') {
+      setStatus('error', data.message || 'Render failed');
+    }
+  };
+})();
+</script>
+</body>
+</html>

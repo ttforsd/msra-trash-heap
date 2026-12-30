@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Doctor</title>
+  <defs>
+    <clipPath id="clip"><rect width="64" height="64" rx="14"/></clipPath>
+  </defs>
+  <g clip-path="url(#clip)">
+    <rect width="64" height="64" fill="#1d4ed8"/>
+    <path d="M8 64c0-12 10-20 24-20s24 8 24 20z" fill="#ffffff"/>
+    <path d="M26 45l6 9 6-9" fill="#bfdbfe"/>
+    <path d="M26 45l6 9-5 10h-5zM38 45l-6 9 5 10h5z" fill="#e2e8f0"/>
+    <rect x="28.5" y="37" width="7" height="8" rx="3.5" fill="#e0a981"/>
+    <circle cx="19.5" cy="25" r="2.5" fill="#e0a981"/>
+    <circle cx="44.5" cy="25" r="2.5" fill="#e0a981"/>
+    <circle cx="32" cy="25" r="12" fill="#f1c19b"/>
+    <path d="M20 24c0-7.5 5-13 12-13s12 5.5 12 13c-2.2-4.5-5.5-7-12-7s-9.8 2.5-12 7z" fill="#0f172a"/>
+    <circle cx="27.5" cy="25" r="1.4" fill="#0f172a"/>
+    <circle cx="36.5" cy="25" r="1.4" fill="#0f172a"/>
+    <path d="M28.5 30.5c2 1.5 5 1.5 7 0" fill="none" stroke="#0f172a" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M23 44c0 8 4 12 9 12s9-4 9-12" fill="none" stroke="#0f172a" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="32" cy="56.5" r="3" fill="#94a3b8" stroke="#0f172a" stroke-width="1.4"/>
+  </g>
+</svg>

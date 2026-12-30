@@ -221,3 +221,10 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# MSRA Notes app workspace runtime state
+workspace/.git/
+workspace/history/
+workspace/notes.md
+workspace/rendered.html
+workspace/assets/

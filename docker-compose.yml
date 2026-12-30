@@ -1,0 +1,49 @@
+services:
+  web:
+    build: .
+    container_name: msra-web
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env
+    environment:
+      WORKSPACE_DIR: /app/workspace
+      OPENCODE_URL: http://opencode:4096
+      LOG_LEVEL: DEBUG
+      RENDER_TIMEOUT: ${RENDER_TIMEOUT:-1800}
+    volumes:
+      - ./workspace:/app/workspace
+      # Optional for active development (hot reload): uncomment these two mounts
+      # and the command override below, then rebuild/recreate the service.
+      # - ./main.py:/app/main.py:ro
+      # - ./public:/app/public:ro
+    # command: ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "3000", "--log-level", "debug", "--reload"]
+    user: "1000:1000"
+    depends_on:
+      - opencode
+    restart: unless-stopped
+
+  opencode:
+    # Official OpenCode v2 image. Override with OPENCODE_IMAGE in .env to upgrade.
+    image: ${OPENCODE_IMAGE:-ghcr.io/anomalyco/opencode:2.7.0}
+    container_name: msra-opencode
+    command: ["serve", "--hostname", "0.0.0.0", "--port", "4096", "--print-logs", "--log-level", "debug"]
+    environment:
+      # The image has no user 1000 entry (/tmp/opencode is root-owned), so give
+      # the non-root process a fresh writable HOME for its ephemeral state.
+      HOME: /tmp/opencode-home
+    env_file:
+      - .env
+    # No host ports published: reachable only by `web` over Docker's internal
+    # network at http://opencode:4096.
+    volumes:
+      - ./workspace:/workspace
+    working_dir: /workspace
+    user: "1000:1000"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    cpus: 1.0
+    mem_limit: 1g
+    restart: unless-stopped

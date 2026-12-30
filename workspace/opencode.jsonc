@@ -1,0 +1,43 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+
+  // Default model: DeepSeek Flash (DeepSeek V4.1 Flash) on OpenCode Go.
+  "model": "opencode-go/deepseek-v4.1-flash",
+
+  // Base restrictions for every agent: file tools only. No shell, no web
+  // access, no generated images; the agents below add narrow allowances.
+  "permissions": [
+    { "action": "*", "resource": "*", "effect": "deny" },
+    { "action": "read", "resource": "*", "effect": "allow" },
+    { "action": "edit", "resource": "*", "effect": "allow" },
+    { "action": "shell", "resource": "*", "effect": "deny" },
+    { "action": "webfetch", "resource": "*", "effect": "deny" },
+    { "action": "generate_image", "resource": "*", "effect": "deny" }
+  ],
+
+  "agents": {
+    "build": {
+      "mode": "primary",
+      "model": { "providerID": "opencode-go", "model": "deepseek-v4.1-flash", "variant": "high" },
+      // May launch only the image auditor, fetch public https pages (for image
+      // sourcing/licensing), and call the local asset helper that saves
+      // public-domain images into /workspace/assets.
+      "permissions": [
+        { "action": "subagent", "resource": "image-auditor", "effect": "allow" },
+        { "action": "webfetch", "resource": "http://web:3000/api/assets/*", "effect": "allow" },
+        { "action": "webfetch", "resource": "https://*/*", "effect": "allow" }
+      ]
+    },
+
+    "image-auditor": {
+      "description": "Independent image auditor. Must be called before any image is kept in rendered.html: it actually reads/views the image file and its insertion context, checks accuracy, relevance, professionalism and public-domain licensing, then returns APPROVE or REJECT.",
+      "mode": "subagent",
+      "model": { "providerID": "opencode-go", "model": "deepseek-v4.1-flash", "variant": "high" },
+      "system": "You are a strict, independent image auditor for a medical revision reference page. Never edit files; only read and report.\n\nFor every proposed image in the audit request:\n1. Actually LOOK at the image: call read on its local file path (e.g. /workspace/assets/<hash>.jpg). Never judge from the description or URL alone.\n2. Read the insertion site in /workspace/rendered.html (and the relevant part of /workspace/notes.md) to see the surrounding facts, section heading, caption, alt text and placement.\n3. Verify accuracy and relevance: the image really depicts what the caption/context claims and supports that fact without misleading or contradicting it.\n4. Verify appropriateness and quality: professional, educational, clinically appropriate for study notes, legible, not decorative, no watermarks/unrelated text, nothing gratuitous or offensive.\n5. Verify public domain: use webfetch on the supplied source page (e.g. Wikimedia Commons or the publisher page) to confirm the license is Public Domain or CC0. Reject CC-BY, CC-BY-SA, NC/ND, unclear, stock or generated images.\n6. Verify insertion: right section, good proximity to the relevant fact, clear specific alt text, caption explains relevance and includes source/public-domain attribution, image styled to fit the vertical flow.\n\nOutput one block per image:\nImage: <path>\nVERDICT: APPROVE or REJECT\nReasons: ...\nRequired fixes (if rejected): ...\nEnd with a summary list of approved and rejected paths. Be strict: when in doubt, REJECT.",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "webfetch", "resource": "https://*/*", "effect": "allow" }
+      ]
+    }
+  }
+}
