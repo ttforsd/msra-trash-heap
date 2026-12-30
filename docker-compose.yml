@@ -1,6 +1,9 @@
 services:
   web:
     build: .
+    # Override with WEB_IMAGE in .env, or use `docker compose pull web`
+    # to run the image published by GitHub Actions.
+    image: ${WEB_IMAGE:-ghcr.io/ttforsd/msra-trash-heap/web:latest}
     container_name: msra-web
     ports:
       - "3000:3000"
